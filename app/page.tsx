@@ -1,9 +1,31 @@
-import Image from "next/image";
+import { Button } from "@/components/ui/button";
+import { SignInButton, SignOutButton, SignUpButton, UserButton } from "@clerk/nextjs";
+import { auth } from "@clerk/nextjs/server";
+import { redirect } from "next/navigation";
 
-export default function Home() {
+export default async function HomePage() {
+
+  const { userId } = await auth()
+  if(userId != null) redirect('/events')
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      HOME PAGE
+    <div className="flex items-center justify-center">
+      <Button asChild>
+        <SignInButton />
+      </Button>
+
+      <Button asChild>
+        <SignUpButton />
+      </Button>
+
+      <Button asChild>
+        <SignOutButton />
+      </Button>
+
+      
+      <UserButton />
+      
+
     </div>
   );
 }
