@@ -2,6 +2,7 @@ import { boolean, index, integer, pgEnum, pgTable, text, uuid } from "drizzle-or
 import { createdAt, DAYS_OF_WEEK_IN_ORDER, updatedAt } from "./helper-functions";
 import { relations } from "drizzle-orm";
 
+
 export const EventTable = pgTable("events",
   {
     id: uuid("id").primaryKey().defaultRandom(),
