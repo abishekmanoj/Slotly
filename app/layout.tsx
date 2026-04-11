@@ -23,12 +23,10 @@ export default function RootLayout({
   return (
     <ClerkProvider>
       <html lang="en">
-      <body className={cn('h-full font-sans antialiased bg-background', inter.variable)}>
-        {children}
-      </body>
-    </html>
-
-
+        <body className={cn('h-full font-sans antialiased bg-background', inter.className)}>
+          {children}
+        </body>
+      </html>
     </ClerkProvider>
   );
 }
