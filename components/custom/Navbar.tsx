@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Menu, CalendarDays } from "lucide-react"
+import { Menu, CalendarDays, Moon, Sun } from "lucide-react"
 
 import { UserButton } from "@clerk/nextjs"
 
@@ -16,6 +16,7 @@ import {
   SheetDescription,
 } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
+import { useTheme } from "next-themes"
 
 const navItems = [
   { label: "Events", href: "/events" },
@@ -24,6 +25,9 @@ const navItems = [
 
 export function Navbar() {
   const pathname = usePathname()
+  const { theme, setTheme } = useTheme()
+
+  const isDark = theme === "dark"
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/50 bg-background/80 backdrop-blur-xl">
@@ -61,6 +65,22 @@ export function Navbar() {
 
         {/* Right */}
         <div className="hidden items-center gap-3 md:flex">
+
+          <div className="flex items-center">
+            <Button
+              variant="outline"
+              size="icon"
+              className="rounded-xl cursor-pointer"
+              onClick={() => setTheme(isDark ? "light" : "dark")}
+            >
+              {isDark ? (
+                <Sun className="h-5 w-5" />
+              ) : (
+                <Moon className="h-5 w-5" />
+              )}
+            </Button>
+          </div>
+
           <div className="flex items-center">
             <UserButton
               appearance={{
@@ -70,6 +90,8 @@ export function Navbar() {
               }}
             />
           </div>
+
+          
         </div>
 
         {/* Mobile */}
@@ -96,6 +118,21 @@ export function Navbar() {
                   <div className="flex leading-none">
                     <CalendarDays className="h-5 w-5" />
                     <span className="text-base font-bold">Slotly</span>
+                  </div>
+
+                  <div className="p-4">
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="rounded-xl cursor-pointer"
+                      onClick={() => setTheme(isDark ? "light" : "dark")}
+                    >
+                      {isDark ? (
+                        <Sun className="h-5 w-5" />
+                      ) : (
+                        <Moon className="h-5 w-5" />
+                      )}
+                    </Button>
                   </div>
                 </SheetTitle>
 
@@ -131,6 +168,7 @@ export function Navbar() {
                     <Link href="/events/new"> New Event </Link>
                   </Button>
                 </div>
+
               </div>
             </SheetContent>
           </Sheet>
