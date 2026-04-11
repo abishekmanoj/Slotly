@@ -13,6 +13,7 @@ import {
   SheetTrigger,
   SheetHeader,
   SheetTitle,
+  SheetDescription,
 } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
 
@@ -60,10 +61,6 @@ export function Navbar() {
 
         {/* Right */}
         <div className="hidden items-center gap-3 md:flex">
-          <Button asChild variant="outline" className="rounded-xl">
-            <Link href="/events/new">New Event</Link>
-          </Button>
-
           <div className="flex items-center">
             <UserButton
               appearance={{
@@ -101,6 +98,10 @@ export function Navbar() {
                     <span className="text-base font-bold">Slotly</span>
                   </div>
                 </SheetTitle>
+
+                <SheetDescription className="text-left text-muted-foreground">
+                  Navigate through Slotly app
+                </SheetDescription>
               </SheetHeader>
 
               <div className="m-6 flex flex-col gap-2">
@@ -127,7 +128,7 @@ export function Navbar() {
 
                 <div className="m-4 border-t pt-4">
                   <Button asChild className="w-full rounded-xl">
-                    <Link href="/events/new">New Event</Link>
+                    <Link href="/events/new"> New Event </Link>
                   </Button>
                 </div>
               </div>
