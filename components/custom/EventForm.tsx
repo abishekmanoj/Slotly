@@ -1,11 +1,14 @@
 "use client"
 
+import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { CalendarDays, Clock3, FileText, Type } from "lucide-react"
 import { Controller, useForm } from "react-hook-form"
 import { z } from "zod"
 
 import { eventFormSchema } from "@/lib/validations/events"
+import { createEvent, updateEvent } from "@/server/actions"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -30,49 +33,67 @@ import {
   InputGroupTextarea,
 } from "@/components/ui/input-group"
 import { Switch } from "@/components/ui/switch"
-import { createEvent } from "@/server/actions"
 
 type EventFormValues = z.infer<typeof eventFormSchema>
 
+type EventFormProps = {
+  mode?: "create" | "edit"
+  initialData?: {
+    id: string
+    name: string
+    description: string
+    durationInMinutes: number
+    isActive: boolean
+  }
+}
+
 const durationOptions = [15, 30, 45, 60, 90, 120]
 
-export function EventForm() {
+export function EventForm({
+  mode = "create",
+  initialData,
+}: EventFormProps) {
+  const router = useRouter()
+
   const form = useForm<EventFormValues>({
-        resolver: zodResolver(eventFormSchema),
-        defaultValues: {
-            name: "",
-            description: "",
-            durationInMinutes: 30,
-            isActive: true,
-        },
-    })
+    resolver: zodResolver(eventFormSchema),
+    defaultValues: {
+      name: initialData?.name ?? "",
+      description: initialData?.description ?? "",
+      durationInMinutes: initialData?.durationInMinutes ?? 30,
+      isActive: initialData?.isActive ?? true,
+    },
+  })
 
-  const onSubmit = async (values: EventFormValues) => {
-    const data = await createEvent(values)
-
-    if(data.error){
-      form.setError('root', {
-        message: "There was an error saving your event"
-      })
+  const onSubmit = async (data: EventFormValues) => {
+    if (mode === "edit" && initialData) {
+      await updateEvent(initialData.id, data)
+      return
     }
+
+    await createEvent(data)
   }
+
+  const duration = form.watch("durationInMinutes")
+  const name = form.watch("name")
+  const description = form.watch("description")
+  const isActive = form.watch("isActive")
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
       <Card className="rounded-2xl border-border/60">
         <CardHeader>
-          <CardTitle className="text-xl">Event Details</CardTitle>
+          <CardTitle className="text-xl">
+            {mode === "edit" ? "Edit Event" : "Event Details"}
+          </CardTitle>
           <CardDescription>
-            Fill in the details for your new event type.
+            {mode === "edit"
+              ? "Update the details for your event type."
+              : "Fill in the details for your new event type."}
           </CardDescription>
         </CardHeader>
 
         <CardContent>
-          {form.formState.errors.root && (
-            <div className="text-destructive text-sm">
-              {form.formState.errors.root.message}
-            </div>
-          )}
           <form
             id="event-form"
             onSubmit={form.handleSubmit(onSubmit)}
@@ -162,14 +183,14 @@ export function EventForm() {
                     <FieldLabel>Duration</FieldLabel>
 
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                      {durationOptions.map((duration) => {
-                        const isSelected = field.value === duration
+                      {durationOptions.map((option) => {
+                        const isSelected = field.value === option
 
                         return (
                           <button
-                            key={duration}
+                            key={option}
                             type="button"
-                            onClick={() => field.onChange(duration)}
+                            onClick={() => field.onChange(option)}
                             className={[
                               "flex h-11 items-center justify-center gap-2 rounded-xl border text-sm font-medium transition-colors",
                               isSelected
@@ -179,7 +200,7 @@ export function EventForm() {
                             aria-pressed={isSelected}
                           >
                             <Clock3 className="h-4 w-4" />
-                            {duration} mins
+                            {option} mins
                           </button>
                         )
                       })}
@@ -227,13 +248,13 @@ export function EventForm() {
                 type="button"
                 variant="outline"
                 className="rounded-xl"
-                onClick={() => form.reset()}
+                asChild
               >
-                Reset
+                <Link href="/events">Cancel</Link>
               </Button>
 
               <Button type="submit" className="rounded-xl">
-                Create Event
+                {mode === "edit" ? "Save Changes" : "Create Event"}
               </Button>
             </div>
           </form>
@@ -255,29 +276,28 @@ export function EventForm() {
             </div>
 
             <h3 className="text-lg font-semibold">
-              {form.watch("name") || "Your event name"}
+              {name || "Your event name"}
             </h3>
 
             <p className="mt-2 text-sm text-muted-foreground">
-              {form.watch("description") ||
-                "Your event description will appear here."}
+              {description || "Your event description will appear here."}
             </p>
 
             <div className="mt-5 inline-flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
               <Clock3 className="h-4 w-4" />
-              {form.watch("durationInMinutes")} mins
+              {duration} mins
             </div>
 
             <div className="mt-4">
               <span
                 className={[
                   "inline-flex rounded-full px-3 py-1 text-xs font-medium",
-                  form.watch("isActive")
+                  isActive
                     ? "bg-primary/10 text-primary"
                     : "bg-muted text-muted-foreground",
                 ].join(" ")}
               >
-                {form.watch("isActive") ? "Active" : "Inactive"}
+                {isActive ? "Active" : "Inactive"}
               </span>
             </div>
           </div>
