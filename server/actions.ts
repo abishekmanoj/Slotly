@@ -84,3 +84,25 @@ export async function updateEvent(
 
   redirect("/events")
 }
+
+export async function deleteEvent(eventId: string) {
+  const { userId } = await auth()
+
+  if (!userId) {
+    return {
+      error: true,
+      message: "Unauthorized",
+    }
+  }
+
+  await db
+    .delete(EventTable)
+    .where(
+      and(
+        eq(EventTable.id, eventId),
+        eq(EventTable.clerkUserId, userId)
+      )
+    )
+
+  redirect("/events")
+}

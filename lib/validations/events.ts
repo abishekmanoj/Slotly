@@ -3,11 +3,13 @@ import { z } from "zod"
 export const eventFormSchema = z.object({
   name: z
     .string()
+    .trim()
     .min(3, "Event name must be at least 3 characters")
     .max(100, "Event name must be less than 100 characters"),
 
   description: z
     .string()
+    .trim()
     .max(200, "Description must be less than 200 characters")
     .optional()
     .or(z.literal("")),

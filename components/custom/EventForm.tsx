@@ -1,14 +1,20 @@
 "use client"
 
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { CalendarDays, Clock3, FileText, Type } from "lucide-react"
+import {
+  CalendarDays,
+  Clock3,
+  FileText,
+  Loader2,
+  Trash2,
+  Type,
+} from "lucide-react"
 import { Controller, useForm } from "react-hook-form"
-import { z } from "zod"
+import { useTransition } from "react"
 
-import { eventFormSchema } from "@/lib/validations/events"
-import { createEvent, updateEvent } from "@/server/actions"
+import { eventFormSchema, type EventFormInput } from "@/lib/validations/events"
+import { createEvent, deleteEvent, updateEvent } from "@/server/actions"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -33,8 +39,17 @@ import {
   InputGroupTextarea,
 } from "@/components/ui/input-group"
 import { Switch } from "@/components/ui/switch"
-
-type EventFormValues = z.infer<typeof eventFormSchema>
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 
 type EventFormProps = {
   mode?: "create" | "edit"
@@ -53,9 +68,10 @@ export function EventForm({
   mode = "create",
   initialData,
 }: EventFormProps) {
-  const router = useRouter()
+  const [isSaving, startSavingTransition] = useTransition()
+  const [isDeleting, startDeletingTransition] = useTransition()
 
-  const form = useForm<EventFormValues>({
+  const form = useForm<EventFormInput>({
     resolver: zodResolver(eventFormSchema),
     defaultValues: {
       name: initialData?.name ?? "",
@@ -65,13 +81,22 @@ export function EventForm({
     },
   })
 
-  const onSubmit = async (data: EventFormValues) => {
-    if (mode === "edit" && initialData) {
-      await updateEvent(initialData.id, data)
-      return
-    }
+  const onSubmit = (data: EventFormInput) => {
+    startSavingTransition(async () => {
+      if (mode === "edit" && initialData) {
+        await updateEvent(initialData.id, data)
+      } else {
+        await createEvent(data)
+      }
+    })
+  }
 
-    await createEvent(data)
+  const handleDelete = () => {
+    if (!initialData?.id) return
+
+    startDeletingTransition(async () => {
+      await deleteEvent(initialData.id)
+    })
   }
 
   const duration = form.watch("durationInMinutes")
@@ -243,7 +268,69 @@ export function EventForm({
               />
             </FieldGroup>
 
-            <div className="flex flex-col gap-3 border-t pt-6 sm:flex-row sm:justify-end">
+            {mode === "edit" && initialData && (
+              <div className="rounded-2xl border border-destructive/30 bg-destructive/5 p-4">
+                <div className="mb-3">
+                  <h3 className="text-sm font-semibold text-destructive">
+                    Danger Zone
+                  </h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Deleting this event is permanent and cannot be undone.
+                  </p>
+                </div>
+
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      className="rounded-xl"
+                      disabled={isDeleting || isSaving}
+                    >
+                      <Trash2 className="mr-2 h-4 w-4" />
+                      Delete Event
+                    </Button>
+                  </AlertDialogTrigger>
+
+                  <AlertDialogContent className="rounded-2xl">
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>
+                        Delete this event?
+                      </AlertDialogTitle>
+                      <AlertDialogDescription>
+                        This will permanently delete{" "}
+                        <span className="font-medium text-foreground">
+                          {initialData.name}
+                        </span>
+                        . This action cannot be undone.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+
+                    <AlertDialogFooter>
+                      <AlertDialogCancel className="rounded-xl">
+                        Cancel
+                      </AlertDialogCancel>
+
+                      <AlertDialogAction
+                        onClick={handleDelete}
+                        className="rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                      >
+                        {isDeleting ? (
+                          <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Deleting...
+                          </>
+                        ) : (
+                          "Yes, Delete"
+                        )}
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
+            )}
+
+            <div className="flex flex-col gap-3 border-t pt-6 sm:flex-row sm:justify-between">
               <Button
                 type="button"
                 variant="outline"
@@ -253,8 +340,21 @@ export function EventForm({
                 <Link href="/events">Cancel</Link>
               </Button>
 
-              <Button type="submit" className="rounded-xl">
-                {mode === "edit" ? "Save Changes" : "Create Event"}
+              <Button
+                type="submit"
+                className="rounded-xl"
+                disabled={isSaving || isDeleting}
+              >
+                {isSaving ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    {mode === "edit" ? "Saving..." : "Creating..."}
+                  </>
+                ) : mode === "edit" ? (
+                  "Save Changes"
+                ) : (
+                  "Create Event"
+                )}
               </Button>
             </div>
           </form>
