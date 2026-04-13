@@ -1,4 +1,4 @@
-import { boolean, index, integer, pgEnum, pgTable, text, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, integer, pgEnum, pgTable, text, uuid, timestamp } from "drizzle-orm/pg-core";
 import { createdAt, DAYS_OF_WEEK_IN_ORDER, updatedAt } from "./helper-functions";
 import { relations } from "drizzle-orm";
 
@@ -55,3 +55,44 @@ export const ScheduleAvailabilityRelations = relations(
     }),
   })
 )
+
+export const BookingTable = pgTable(
+  "bookings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+
+    eventId: uuid("eventId")
+      .notNull()
+      .references(() => EventTable.id, { onDelete: "cascade" }),
+
+    clerkUserId: text("clerkUserId").notNull(),
+
+    customerName: text("customerName").notNull(),
+    customerEmail: text("customerEmail").notNull(),
+
+    startTime: timestamp("startTime", { withTimezone: true }).notNull(),
+    endTime: timestamp("endTime", { withTimezone: true }).notNull(),
+
+    status: text("status").notNull().default("confirmed"),
+
+    createdAt,
+    updatedAt,
+  },
+  (table) => [
+    index("bookingEventIdIndex").on(table.eventId),
+    index("bookingClerkUserIdIndex").on(table.clerkUserId),
+    index("bookingStartTimeIndex").on(table.startTime),
+  ]
+)
+
+export const eventRelations = relations(EventTable, ({ many }) => ({
+  bookings: many(BookingTable),
+}))
+
+
+export const bookingRelations = relations(BookingTable, ({ one }) => ({
+  event: one(EventTable, {
+    fields: [BookingTable.eventId],
+    references: [EventTable.id],
+  }),
+}))

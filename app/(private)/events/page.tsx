@@ -6,6 +6,7 @@ import { db } from "@/db/db"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { CopyButton } from "@/components/custom/CopyButton"
 export * from "../../../db/schema"
 
 // Dummy data
@@ -51,6 +52,8 @@ const EventsPage = async () => {
   const { userId, redirectToSignIn } = await auth()
 
   if (!userId) return redirectToSignIn()
+  
+  
 
   const events = await db.query.EventTable.findMany({
     where: ({ clerkUserId }, { eq }) => eq(clerkUserId, userId),
@@ -154,6 +157,8 @@ const EventsPage = async () => {
                       <Button asChild className="w-full rounded-xl">
                         <Link href={`/events/${event.id}/edit`}>Edit</Link>
                       </Button>
+
+                      <CopyButton url={`${process.env.NEXT_PUBLIC_APP_URL}/book/${event.clerkUserId}/${event.id}`} />
                     </div>
                   </CardContent>
                 </Card>
